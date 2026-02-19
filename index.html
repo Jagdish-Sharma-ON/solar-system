@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOLAR SYSTEM — A Cosmic Journey</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <canvas id="starfield"></canvas>
+
+  <!-- 3D Sun Canvas -->
+  <div id="sun-section">
+    <canvas id="sun-canvas"></canvas>
+    <div id="sun-label">THE SUN</div>
+    <div id="sun-subtitle">Click to explore</div>
+  </div>
+
+  <header>
+    <h1>The Solar System</h1>
+    <p>Click any body to explore &nbsp;·&nbsp; 8 planets &nbsp;·&nbsp; 1 star</p>
+  </header>
+
+  <div id="scene">
+    <div id="scroll-hint">← scroll to explore all planets →</div>
+    <div id="orbit-container">
+      <div id="orbit-track">
+        <!-- planets injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-name">
+    <div id="modal">
+      <div id="modal-header">
+        <div id="modal-planet-icon"></div>
+        <div id="modal-titles">
+          <div id="modal-name"></div>
+          <div id="modal-subtitle-text"></div>
+        </div>
+        <button id="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body">
+        <p id="modal-description"></p>
+        <div class="stats-grid" id="modal-stats"></div>
+        <div class="fun-fact" id="modal-funfact">
+          <div class="fun-fact-label">Did you know?</div>
+          <p id="modal-funfact-text"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>A cosmic data visualization &nbsp;·&nbsp; All distances relative &nbsp;·&nbsp; Click a world to begin</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

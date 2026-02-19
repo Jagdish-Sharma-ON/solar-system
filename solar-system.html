@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOLAR SYSTEM — A Cosmic Journey</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+/* ── RESET & ROOT ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --accent: #00f5ff;
+  --accent2: #ff3c78;
+  --bg: #00010a;
+  --panel-bg: rgba(0, 5, 30, 0.93);
+  --sun-core: #fff8c0;
+  --sun-mid: #ffcc00;
+  --sun-outer: #ff6b00;
+  --sun-edge: #c03200;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: #fff;
+  font-family: 'Space Mono', monospace;
+  overflow-x: hidden;
+}
+
+/* ── STARFIELD ── */
+#starfield {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ── HEADER ── */
+header {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  padding: 10px 20px 16px;
+}
+
+header h1 {
+  font-family: 'Orbitron', monospace;
+  font-weight: 900;
+  font-size: clamp(1.8rem, 5vw, 4rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #ff6b00, #ffe57a, #fff, #00f5ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(0,245,255,0.3));
+}
+
+header p {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+  color: rgba(255,255,255,0.3);
+  text-transform: uppercase;
+}
+
+/* ── SUN 3D CANVAS SECTION ── */
+#sun-section {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+  padding-bottom: 10px;
+}
+
+#sun-canvas {
+  width: 220px;
+  height: 220px;
+  cursor: pointer;
+  border-radius: 50%;
+  /* Contained glow — not overflowing the page */
+  filter: drop-shadow(0 0 18px rgba(255, 140, 0, 0.85))
+          drop-shadow(0 0 40px rgba(255, 90, 0, 0.5))
+          drop-shadow(0 0 70px rgba(255, 60, 0, 0.25));
+  transition: filter 0.4s ease, transform 0.4s ease;
+  animation: sunFloat 5s ease-in-out infinite;
+}
+
+#sun-canvas:hover {
+  filter: drop-shadow(0 0 24px rgba(255, 160, 0, 1))
+          drop-shadow(0 0 55px rgba(255, 100, 0, 0.7))
+          drop-shadow(0 0 90px rgba(255, 60, 0, 0.4));
+  transform: scale(1.05);
+}
+
+@keyframes sunFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-8px); }
+}
+
+#sun-label {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.45em;
+  color: rgba(255, 200, 60, 0.8);
+  text-transform: uppercase;
+  margin-top: 14px;
+}
+
+#sun-subtitle {
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  color: rgba(255, 255, 255, 0.2);
+  text-transform: uppercase;
+  margin-top: 5px;
+  animation: blink 2.5s ease-in-out infinite;
+}
+
+/* ── SCENE ── */
+#scene {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  overflow: hidden;
+  padding: 20px 0 40px;
+}
+
+/* ── ORBIT TRACK ── */
+#orbit-container {
+  width: 100%;
+  overflow-x: auto;
+  padding: 30px 40px 50px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,245,255,0.3) transparent;
+}
+
+#orbit-container::-webkit-scrollbar { height: 4px; }
+#orbit-container::-webkit-scrollbar-track { background: transparent; }
+#orbit-container::-webkit-scrollbar-thumb { background: rgba(0,245,255,0.3); border-radius: 2px; }
+
+#orbit-track {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  min-width: max-content;
+  position: relative;
+  padding-bottom: 80px;
+}
+
+/* The horizontal ecliptic line */
+#orbit-track::before {
+  content: '';
+  position: absolute;
+  bottom: 80px;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(0,245,255,0.12) 5%,
+    rgba(0,245,255,0.12) 95%,
+    transparent 100%
+  );
+}
+
+/* ── PLANET SLOTS ── */
+.planet-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  padding: 0 clamp(14px, 3vw, 40px);
+  cursor: pointer;
+}
+
+.planet-slot::after {
+  content: '';
+  position: absolute;
+  bottom: 80px;
+  width: 1px; height: 12px;
+  background: rgba(0,245,255,0.4);
+}
+
+.planet-body {
+  border-radius: 50%;
+  position: relative;
+  transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), filter 0.35s;
+  flex-shrink: 0;
+}
+
+.planet-slot:hover .planet-body {
+  transform: translateY(-10px) scale(1.12);
+  filter: brightness(1.3);
+}
+
+.planet-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotateX(72deg);
+  border-radius: 50%;
+  border: 5px solid rgba(200,170,100,0.5);
+  box-shadow:
+    0 0 0 8px rgba(210,180,100,0.3),
+    0 0 0 16px rgba(180,150,80,0.15);
+  pointer-events: none;
+}
+
+.planet-name {
+  margin-top: 14px;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: rgba(255,255,255,0.5);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.planet-slot:hover .planet-name { color: var(--accent); }
+
+.orbit-dist {
+  font-size: 0.5rem;
+  color: rgba(255,255,255,0.2);
+  letter-spacing: 0.15em;
+  margin-top: 4px;
+}
+
+.planet-line {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  background: linear-gradient(to top, rgba(0,245,255,0.22), transparent);
+  pointer-events: none;
+}
+
+/* ── MODAL ── */
+#modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0,0,10,0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  backdrop-filter: blur(10px);
+  padding: 20px;
+}
+
+#modal-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+#modal {
+  background: var(--panel-bg);
+  border: 1px solid rgba(0,245,255,0.18);
+  border-radius: 4px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  transform: translateY(30px) scale(0.96);
+  transition: transform 0.35s cubic-bezier(.34,1.56,.64,1);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,245,255,0.3) transparent;
+}
+
+#modal-overlay.active #modal {
+  transform: translateY(0) scale(1);
+}
+
+#modal-header {
+  position: sticky;
+  top: 0;
+  background: var(--panel-bg);
+  border-bottom: 1px solid rgba(0,245,255,0.1);
+  padding: 28px 32px 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+#modal-planet-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+#modal-titles { flex: 1; }
+
+#modal-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+#modal-subtitle-text {
+  font-size: 0.63rem;
+  letter-spacing: 0.22em;
+  color: rgba(255,255,255,0.32);
+  margin-top: 5px;
+  text-transform: uppercase;
+}
+
+#modal-close {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.45);
+  width: 34px; height: 34px;
+  border-radius: 2px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  font-family: 'Space Mono', monospace;
+}
+
+#modal-close:hover {
+  border-color: var(--accent2);
+  color: var(--accent2);
+}
+
+#modal-body {
+  padding: 24px 32px 32px;
+}
+
+#modal-description {
+  font-size: 0.82rem;
+  line-height: 1.9;
+  color: rgba(255,255,255,0.68);
+  margin-bottom: 24px;
+  border-left: 2px solid var(--accent);
+  padding-left: 16px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 10px;
+}
+
+.stat-card {
+  background: rgba(0,245,255,0.04);
+  border: 1px solid rgba(0,245,255,0.1);
+  border-radius: 3px;
+  padding: 14px 16px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.stat-card:hover {
+  border-color: rgba(0,245,255,0.35);
+  background: rgba(0,245,255,0.08);
+}
+
+.stat-label {
+  font-size: 0.54rem;
+  letter-spacing: 0.28em;
+  color: rgba(255,255,255,0.28);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.88rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.fun-fact {
+  margin-top: 24px;
+  background: rgba(255,60,120,0.05);
+  border: 1px solid rgba(255,60,120,0.18);
+  border-radius: 3px;
+  padding: 16px 20px;
+}
+
+.fun-fact-label {
+  font-size: 0.54rem;
+  letter-spacing: 0.32em;
+  color: var(--accent2);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.fun-fact p {
+  font-size: 0.78rem;
+  line-height: 1.75;
+  color: rgba(255,255,255,0.62);
+}
+
+/* ── SCROLL HINT ── */
+#scroll-hint {
+  text-align: center;
+  font-size: 0.6rem;
+  letter-spacing: 0.25em;
+  color: rgba(0,245,255,0.32);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  animation: blink 2.5s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 0.35; }
+  50%       { opacity: 1; }
+}
+
+/* ── FOOTER ── */
+footer {
+  position: relative;
+  z-index: 5;
+  text-align: center;
+  padding: 30px 20px;
+  font-size: 0.58rem;
+  letter-spacing: 0.3em;
+  color: rgba(255,255,255,0.13);
+  text-transform: uppercase;
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 600px) {
+  #sun-canvas { width: 160px; height: 160px; }
+  #modal-header { padding: 18px 20px; }
+  #modal-body { padding: 16px 20px 24px; }
+  #modal-name { font-size: 1.2rem; }
+}
+
+</style>
+</head>
+<body>
+
+  <canvas id="starfield"></canvas>
+
+  <!-- 3D Sun Canvas -->
+  <div id="sun-section">
+    <canvas id="sun-canvas"></canvas>
+    <div id="sun-label">THE SUN</div>
+    <div id="sun-subtitle">Click to explore</div>
+  </div>
+
+  <header>
+    <h1>The Solar System</h1>
+    <p>Click any body to explore &nbsp;·&nbsp; 8 planets &nbsp;·&nbsp; 1 star</p>
+  </header>
+
+  <div id="scene">
+    <div id="scroll-hint">← scroll to explore all planets →</div>
+    <div id="orbit-container">
+      <div id="orbit-track">
+        <!-- planets injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-name">
+    <div id="modal">
+      <div id="modal-header">
+        <div id="modal-planet-icon"></div>
+        <div id="modal-titles">
+          <div id="modal-name"></div>
+          <div id="modal-subtitle-text"></div>
+        </div>
+        <button id="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body">
+        <p id="modal-description"></p>
+        <div class="stats-grid" id="modal-stats"></div>
+        <div class="fun-fact" id="modal-funfact">
+          <div class="fun-fact-label">Did you know?</div>
+          <p id="modal-funfact-text"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>A cosmic data visualization &nbsp;·&nbsp; All distances relative &nbsp;·&nbsp; Click a world to begin</footer>
+
+  <script>
+// ════════════════════════════════════════════
+//   SOLAR SYSTEM — script.js
+// ════════════════════════════════════════════
+
+// ── STARFIELD ──────────────────────────────
+const starCanvas = document.getElementById('starfield');
+const starCtx = starCanvas.getContext('2d');
+let stars = [];
+
+function initStars() {
+  starCanvas.width  = window.innerWidth;
+  starCanvas.height = window.innerHeight;
+  stars = Array.from({ length: 380 }, () => ({
+    x:     Math.random() * starCanvas.width,
+    y:     Math.random() * starCanvas.height,
+    r:     Math.random() * 1.5 + 0.2,
+    alpha: Math.random() * 0.75 + 0.1,
+    speed: Math.random() * 0.003 + 0.001,
+    phase: Math.random() * Math.PI * 2,
+    color: Math.random() > 0.9
+      ? `hsl(${180 + Math.random()*60},80%,90%)`
+      : 'white'
+  }));
+}
+
+function animateStars(t) {
+  starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+  stars.forEach(s => {
+    const a = s.alpha * (0.55 + 0.45 * Math.sin(t * s.speed + s.phase));
+    starCtx.beginPath();
+    starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    starCtx.fillStyle = s.color === 'white'
+      ? `rgba(255,255,255,${a})`
+      : s.color.replace(')', `,${a})`).replace('hsl', 'hsla');
+    starCtx.fill();
+  });
+  requestAnimationFrame(animateStars);
+}
+
+initStars();
+requestAnimationFrame(animateStars);
+window.addEventListener('resize', initStars);
+
+
+// ── 3D SUN (WebGL via Canvas 2D sphere shading) ──────────────────────────────
+const sunCanvas = document.getElementById('sun-canvas');
+const sunCtx = sunCanvas.getContext('2d');
+const SUN_SIZE = 220;  // logical px, matches CSS width/height
+sunCanvas.width  = SUN_SIZE * 2; // 2x for retina
+sunCanvas.height = SUN_SIZE * 2;
+
+let sunTime = 0;
+let noiseOffset = 0;
+
+// Simple pseudo-noise for texture
+function hash(x, y, seed) {
+  let n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.3) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function smoothNoise(x, y, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix,   iy,   seed);
+  const b = hash(ix+1, iy,   seed);
+  const c = hash(ix,   iy+1, seed);
+  const d = hash(ix+1, iy+1, seed);
+  return a + (b-a)*ux + (c-a)*uy + (d-a)*ux*uy - (d-b-c+a)*ux*uy;
+}
+
+function fbm(x, y, seed, octaves = 4) {
+  let v = 0, amp = 0.5, freq = 1, max = 0;
+  for (let i = 0; i < octaves; i++) {
+    v += smoothNoise(x * freq, y * freq, seed + i) * amp;
+    max += amp;
+    amp *= 0.5;
+    freq *= 2.2;
+  }
+  return v / max;
+}
+
+function drawSun3D(timestamp) {
+  const W = sunCanvas.width;
+  const H = sunCanvas.height;
+  const cx = W / 2, cy = H / 2;
+  const R  = W * 0.42; // sphere radius in canvas pixels
+
+  sunCtx.clearRect(0, 0, W, H);
+  sunTime = timestamp * 0.0003;
+  noiseOffset = timestamp * 0.00008;
+
+  // ── Build pixel-level 3D sphere ──
+  const imgData = sunCtx.createImageData(W, H);
+  const data = imgData.data;
+
+  for (let py = 0; py < H; py++) {
+    for (let px = 0; px < W; px++) {
+      const dx = px - cx;
+      const dy = py - cy;
+      const dist2 = dx * dx + dy * dy;
+      if (dist2 > R * R) continue;
+
+      // 3D surface normal on unit sphere
+      const z = Math.sqrt(1 - dist2 / (R * R));
+      const nx = dx / R;
+      const ny = dy / R;
+      const nz = z;
+
+      // Spherical coordinates for texture mapping (with time rotation)
+      const theta = Math.atan2(ny, nx) + noiseOffset * 2.5;
+      const phi   = Math.acos(Math.max(-1, Math.min(1, nz)));
+
+      // Diffuse + specular lighting: light from upper-left
+      const lx = -0.45, ly = -0.55, lz = 0.7;
+      const len = Math.sqrt(lx*lx+ly*ly+lz*lz);
+      const diffuse  = Math.max(0, nx*(lx/len) + ny*(ly/len) + nz*(lz/len));
+      const rimLight = Math.pow(1 - nz, 3) * 0.35; // warm rim
+
+      // Specular highlight
+      const rz = 2 * nz * (lz/len) - (lz/len);
+      const specular = Math.pow(Math.max(0, rz), 18) * 0.7;
+
+      // Surface texture via fBm
+      const tx = (theta / (Math.PI * 2) + 1) * 4.5;
+      const ty = (phi   / Math.PI)            * 4.5;
+      const noise1 = fbm(tx + noiseOffset, ty, 1.0);
+      const noise2 = fbm(tx * 2.1 - noiseOffset * 0.7, ty * 1.8, 3.5);
+      const granule = fbm(tx * 5, ty * 5, 7.0 + noiseOffset) * 0.15;
+
+      // Combine noises for surface variation
+      const surface = noise1 * 0.6 + noise2 * 0.3 + granule;
+
+      // Base color bands (core → corona)
+      const coreFactor = Math.pow(nz, 1.6); // brighter at center face
+      const edgeFactor = 1 - coreFactor;
+
+      // Color: white-yellow core → orange mid → deep red edges
+      let r = 255;
+      let g = 200 - edgeFactor * 110 + surface * 35;
+      let b = 60  - edgeFactor * 55  + surface * 15;
+
+      // Hot spot granules
+      if (surface > 0.62) {
+        r = 255;
+        g = Math.min(255, g + (surface - 0.62) * 280);
+        b = Math.min(180, b + (surface - 0.62) * 180);
+      }
+
+      // Darken limb (limb darkening effect)
+      const limb = Math.pow(nz, 0.4);
+      r *= limb;
+      g *= limb;
+      b *= limb;
+
+      // Diffuse lighting
+      const light = 0.35 + diffuse * 0.65 + rimLight;
+      r = Math.min(255, r * light + specular * 255);
+      g = Math.min(255, g * light + specular * 220);
+      b = Math.min(255, b * light + specular * 80);
+
+      const idx = (py * W + px) * 4;
+      data[idx]   = r;
+      data[idx+1] = g;
+      data[idx+2] = b;
+      data[idx+3] = 255;
+    }
+  }
+
+  sunCtx.putImageData(imgData, 0, 0);
+
+  // ── Soft atmospheric corona overlay ──
+  const corona = sunCtx.createRadialGradient(cx, cy, R * 0.78, cx, cy, R * 1.05);
+  corona.addColorStop(0,   'rgba(255,180,0,0.18)');
+  corona.addColorStop(0.5, 'rgba(255,100,0,0.08)');
+  corona.addColorStop(1,   'rgba(255,60,0,0)');
+  sunCtx.fillStyle = corona;
+  sunCtx.beginPath();
+  sunCtx.arc(cx, cy, R * 1.05, 0, Math.PI * 2);
+  sunCtx.fill();
+
+  requestAnimationFrame(drawSun3D);
+}
+
+requestAnimationFrame(drawSun3D);
+
+// Sun click → open modal
+sunCanvas.addEventListener('click', () => openModal('sun'));
+sunCanvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openModal('sun'); });
+
+
+// ── PLANET & SUN DATA ──────────────────────────────
+const bodies = {
+  sun: {
+    name: 'The Sun',
+    subtitle: 'G-Type Main-Sequence Star · Center of the Solar System',
+    color: 'radial-gradient(circle at 35% 35%, #fff7a0, #ffcc00 40%, #ff6b00 75%, #b83200)',
+    description: 'The Sun is the star at the heart of our Solar System. A nearly perfect sphere of hot plasma, it generates energy through nuclear fusion, converting hydrogen into helium and releasing the light and heat that makes life possible on Earth.',
+    stats: [
+      { label: 'Type',         value: 'G2V Star' },
+      { label: 'Age',          value: '4.6 billion yrs' },
+      { label: 'Diameter',     value: '1,392,700 km' },
+      { label: 'Surface Temp', value: '5,778 K' },
+      { label: 'Core Temp',    value: '15,000,000 K' },
+      { label: 'Mass',         value: '1.989 × 10³⁰ kg' },
+      { label: 'Rotation',     value: '25–35 days' },
+      { label: 'Luminosity',   value: '3.828 × 10²⁶ W' }
+    ],
+    fact: 'About 1.3 million Earths could fit inside the Sun. It contains 99.86% of all mass in the entire Solar System, and its light takes just 8 minutes and 20 seconds to reach Earth.'
+  }
+};
+
+const planets = [
+  {
+    id: 'mercury', name: 'Mercury', subtitle: 'Terrestrial Planet · 1st from Sun',
+    size: 16,
+    color: 'radial-gradient(circle at 35% 30%, #c8b89a, #9e8c7a 50%, #6e5f50)',
+    orbitAU: '0.39 AU', elevation: 30,
+    description: "Mercury is the smallest planet and closest to the Sun. Its surface is covered with craters, resembling the Moon. Despite being closest to the Sun, it's not the hottest planet — that title belongs to Venus, thanks to Mercury's lack of atmosphere to retain heat.",
+    stats: [
+      { label: 'Diameter',    value: '4,879 km' },
+      { label: 'Day length',  value: '59 Earth days' },
+      { label: 'Year length', value: '88 Earth days' },
+      { label: 'Moons',       value: '0' },
+      { label: 'Avg Temp',    value: '167°C' },
+      { label: 'Gravity',     value: '3.7 m/s²' },
+      { label: 'Distance',    value: '0.39 AU' },
+      { label: 'Atmosphere',  value: 'Minimal' }
+    ],
+    fact: 'Mercury has the most extreme temperature swings in the Solar System — ranging from –180°C at night to 430°C during the day. A year on Mercury lasts only 88 Earth days.'
+  },
+  {
+    id: 'venus', name: 'Venus', subtitle: 'Terrestrial Planet · 2nd from Sun',
+    size: 26,
+    color: 'radial-gradient(circle at 35% 30%, #f5e6b0, #e8c44a 45%, #c9883a)',
+    orbitAU: '0.72 AU', elevation: 45,
+    description: "Venus is often called Earth's twin due to its similar size and mass, but it's a hellish world shrouded in thick clouds of sulfuric acid. Its runaway greenhouse effect makes it the hottest planet, with surface temperatures hot enough to melt lead.",
+    stats: [
+      { label: 'Diameter',    value: '12,104 km' },
+      { label: 'Day length',  value: '243 Earth days' },
+      { label: 'Year length', value: '225 Earth days' },
+      { label: 'Moons',       value: '0' },
+      { label: 'Avg Temp',    value: '464°C' },
+      { label: 'Gravity',     value: '8.87 m/s²' },
+      { label: 'Distance',    value: '0.72 AU' },
+      { label: 'Atmosphere',  value: '96% CO₂' }
+    ],
+    fact: 'Venus rotates so slowly — and backwards — that a day on Venus is longer than its year. The Sun rises in the west and sets in the east on Venus.'
+  },
+  {
+    id: 'earth', name: 'Earth', subtitle: 'Terrestrial Planet · 3rd from Sun',
+    size: 28,
+    color: 'radial-gradient(circle at 35% 30%, #b8e0ff, #4a90d9 40%, #2a6099 65%, #1a8c4e)',
+    orbitAU: '1.00 AU', elevation: 50,
+    description: "Earth is our home — the only known world to harbor life. Covered 71% by liquid water oceans and wrapped in a life-sustaining atmosphere, Earth's tectonic activity, magnetic field, and just-right distance from the Sun create the perfect conditions for an astonishing diversity of life.",
+    stats: [
+      { label: 'Diameter',    value: '12,742 km' },
+      { label: 'Day length',  value: '24 hours' },
+      { label: 'Year length', value: '365.25 days' },
+      { label: 'Moons',       value: '1' },
+      { label: 'Avg Temp',    value: '15°C' },
+      { label: 'Gravity',     value: '9.81 m/s²' },
+      { label: 'Distance',    value: '1.00 AU' },
+      { label: 'Atmosphere',  value: '78% N₂, 21% O₂' }
+    ],
+    fact: "Earth is the densest planet in the Solar System. The Moon is thought to have formed from the debris of a Mars-sized object called Theia that collided with early Earth about 4.5 billion years ago."
+  },
+  {
+    id: 'mars', name: 'Mars', subtitle: 'Terrestrial Planet · 4th from Sun',
+    size: 22,
+    color: 'radial-gradient(circle at 35% 30%, #d47a5a, #c1440e 50%, #8b2500)',
+    orbitAU: '1.52 AU', elevation: 40,
+    description: "Mars, the Red Planet, has captivated humanity for centuries. Its rust-colored surface, caused by iron oxide, hosts the tallest volcano and deepest canyon in the Solar System. Scientists believe Mars once had liquid water flowing on its surface — and may still have liquid water underground.",
+    stats: [
+      { label: 'Diameter',    value: '6,779 km' },
+      { label: 'Day length',  value: '24.6 hours' },
+      { label: 'Year length', value: '687 Earth days' },
+      { label: 'Moons',       value: '2' },
+      { label: 'Avg Temp',    value: '–65°C' },
+      { label: 'Gravity',     value: '3.72 m/s²' },
+      { label: 'Distance',    value: '1.52 AU' },
+      { label: 'Atmosphere',  value: '95% CO₂' }
+    ],
+    fact: "Olympus Mons on Mars is the tallest volcano in the Solar System at 21 km high — nearly 3× the height of Mt. Everest. The Valles Marineris canyon stretches 4,000 km — as wide as the United States."
+  },
+  {
+    id: 'jupiter', name: 'Jupiter', subtitle: 'Gas Giant · 5th from Sun',
+    size: 72,
+    color: 'radial-gradient(circle at 35% 30%, #e8d5b0, #c9a96e 35%, #b87333 55%, #8b5e3c 75%, #6b3e26)',
+    orbitAU: '5.20 AU', elevation: 110,
+    description: "Jupiter is the largest planet — so massive that all other planets could fit inside it with room to spare. Its iconic Great Red Spot is a storm that has raged for over 350 years. Jupiter acts as the Solar System's vacuum cleaner, its gravity deflecting many would-be asteroid threats away from the inner planets.",
+    stats: [
+      { label: 'Diameter',    value: '139,820 km' },
+      { label: 'Day length',  value: '9.9 hours' },
+      { label: 'Year length', value: '11.9 Earth yrs' },
+      { label: 'Moons',       value: '95' },
+      { label: 'Avg Temp',    value: '–110°C' },
+      { label: 'Gravity',     value: '24.79 m/s²' },
+      { label: 'Distance',    value: '5.20 AU' },
+      { label: 'Atmosphere',  value: 'H₂ & He' }
+    ],
+    fact: "Jupiter's Great Red Spot is a storm larger than Earth that has been observed for at least 350 years. The four largest of its 95 known moons — Io, Europa, Ganymede, and Callisto — were discovered by Galileo in 1610."
+  },
+  {
+    id: 'saturn', name: 'Saturn', subtitle: 'Gas Giant · 6th from Sun',
+    size: 62,
+    color: 'radial-gradient(circle at 35% 30%, #f0e0a0, #d4b86a 40%, #b8945a 65%, #9a7545)',
+    orbitAU: '9.58 AU', elevation: 95, hasRings: true,
+    description: "Saturn is the jewel of the Solar System, renowned for its stunning ring system — made mostly of ice and rock. Despite its massive size, Saturn is the least dense planet; it would float if you could find an ocean large enough. Its rings span hundreds of thousands of kilometers but are less than a kilometer thick.",
+    stats: [
+      { label: 'Diameter',    value: '116,460 km' },
+      { label: 'Day length',  value: '10.7 hours' },
+      { label: 'Year length', value: '29.5 Earth yrs' },
+      { label: 'Moons',       value: '146' },
+      { label: 'Avg Temp',    value: '–140°C' },
+      { label: 'Gravity',     value: '10.44 m/s²' },
+      { label: 'Distance',    value: '9.58 AU' },
+      { label: 'Density',     value: '0.687 g/cm³' }
+    ],
+    fact: "Saturn is the only planet in the Solar System less dense than water — it would actually float in a hypothetical giant ocean. Its moon Titan has a thick atmosphere and lakes of liquid methane on its surface."
+  },
+  {
+    id: 'uranus', name: 'Uranus', subtitle: 'Ice Giant · 7th from Sun',
+    size: 42,
+    color: 'radial-gradient(circle at 35% 30%, #c0f0f0, #7bcfcf 40%, #4aacb0 65%, #2a8a8f)',
+    orbitAU: '19.2 AU', elevation: 65,
+    description: "Uranus is an ice giant with a strikingly blue-green color caused by methane in its atmosphere. The most peculiar thing about Uranus is that it rotates on its side — its axis tilts 98°, meaning it essentially rolls along its orbital path. This creates extreme seasonal swings, with each pole experiencing 42 years of continuous sunlight followed by 42 years of darkness.",
+    stats: [
+      { label: 'Diameter',    value: '50,724 km' },
+      { label: 'Day length',  value: '17.2 hours' },
+      { label: 'Year length', value: '84 Earth yrs' },
+      { label: 'Moons',       value: '28' },
+      { label: 'Avg Temp',    value: '–195°C' },
+      { label: 'Gravity',     value: '8.87 m/s²' },
+      { label: 'Distance',    value: '19.2 AU' },
+      { label: 'Axial Tilt',  value: '97.8°' }
+    ],
+    fact: "Uranus is the coldest planetary atmosphere in the Solar System at –224°C — even colder than Neptune, despite being closer to the Sun. All 28 of its known moons are named after characters from Shakespeare and Alexander Pope."
+  },
+  {
+    id: 'neptune', name: 'Neptune', subtitle: 'Ice Giant · 8th from Sun',
+    size: 40,
+    color: 'radial-gradient(circle at 35% 30%, #7090e0, #3060c0 40%, #1a3a99 65%, #0d2070)',
+    orbitAU: '30.1 AU', elevation: 62,
+    description: "Neptune is the farthest planet from the Sun and one of the windiest places in the Solar System. Its deep blue color comes from methane in its atmosphere. Neptune has the strongest sustained winds of any planet, reaching speeds of 2,100 km/h. Its largest moon, Triton, orbits backwards and is likely a captured Kuiper Belt object.",
+    stats: [
+      { label: 'Diameter',    value: '49,244 km' },
+      { label: 'Day length',  value: '16.1 hours' },
+      { label: 'Year length', value: '164.8 Earth yrs' },
+      { label: 'Moons',       value: '16' },
+      { label: 'Avg Temp',    value: '–200°C' },
+      { label: 'Gravity',     value: '11.15 m/s²' },
+      { label: 'Distance',    value: '30.1 AU' },
+      { label: 'Wind Speed',  value: '2,100 km/h' }
+    ],
+    fact: "Neptune was the first planet found through mathematical prediction rather than observation. One Neptune year lasts 164.8 Earth years — since its discovery in 1846, it has completed less than two full orbits around the Sun!"
+  }
+];
+
+// Merge planets into bodies lookup
+planets.forEach(p => { bodies[p.id] = p; });
+
+
+// ── RENDER PLANET SLOTS ─────────────────────────────
+const track = document.getElementById('orbit-track');
+
+planets.forEach((p, i) => {
+  const slot = document.createElement('div');
+  slot.className = 'planet-slot';
+  slot.setAttribute('data-id', p.id);
+  slot.setAttribute('role', 'button');
+  slot.setAttribute('tabindex', '0');
+  slot.setAttribute('aria-label', p.name);
+
+  const elev = p.elevation;
+
+  // Float keyframe per planet
+  const kf = document.createElement('style');
+  kf.textContent = `@keyframes pFloat${i} {
+    0%,100%{transform:translateY(0px)} 50%{transform:translateY(-6px)}
+  }`;
+  document.head.appendChild(kf);
+
+  const body = document.createElement('div');
+  body.className = 'planet-body';
+  body.style.cssText = `
+    width: ${p.size}px;
+    height: ${p.size}px;
+    background: ${p.color};
+    box-shadow: inset -${Math.round(p.size*0.12)}px -${Math.round(p.size*0.1)}px ${Math.round(p.size*0.35)}px rgba(0,0,0,0.55),
+                0 0 ${Math.round(p.size*0.35)}px rgba(255,255,255,0.05);
+    margin-bottom: ${elev}px;
+    animation: pFloat${i} ${3.2 + i * 0.45}s ease-in-out infinite;
+  `;
+
+  if (p.hasRings) {
+    const ring = document.createElement('div');
+    ring.className = 'planet-ring';
+    ring.style.width  = `${p.size * 2.1}px`;
+    ring.style.height = `${p.size * 0.55}px`;
+    body.appendChild(ring);
+  }
+
+  const line = document.createElement('div');
+  line.className = 'planet-line';
+  line.style.height = `${elev}px`;
+
+  const name = document.createElement('div');
+  name.className = 'planet-name';
+  name.textContent = p.name;
+
+  const dist = document.createElement('div');
+  dist.className = 'orbit-dist';
+  dist.textContent = p.orbitAU;
+
+  slot.appendChild(body);
+  slot.appendChild(line);
+  slot.appendChild(name);
+  slot.appendChild(dist);
+  track.appendChild(slot);
+});
+
+
+// ── MODAL LOGIC ─────────────────────────────────────
+const overlay      = document.getElementById('modal-overlay');
+const modalName    = document.getElementById('modal-name');
+const modalSub     = document.getElementById('modal-subtitle-text');
+const modalDesc    = document.getElementById('modal-description');
+const modalStats   = document.getElementById('modal-stats');
+const modalFact    = document.getElementById('modal-funfact-text');
+const modalIcon    = document.getElementById('modal-planet-icon');
+
+function openModal(id) {
+  const d = bodies[id];
+  if (!d) return;
+
+  modalName.textContent = d.name;
+  modalSub.textContent  = d.subtitle;
+  modalDesc.textContent = d.description;
+  modalIcon.style.cssText = `
+    width: 64px; height: 64px; border-radius: 50%;
+    background: ${d.color};
+    box-shadow: inset -4px -4px 10px rgba(0,0,0,0.5), 0 0 14px rgba(255,180,0,0.2);
+  `;
+
+  modalStats.innerHTML = d.stats.map(s => `
+    <div class="stat-card">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-value">${s.value}</div>
+    </div>
+  `).join('');
+
+  modalFact.textContent = d.fact;
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  overlay.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Planet click/keyboard
+document.querySelectorAll('.planet-slot').forEach(el => {
+  el.addEventListener('click', () => openModal(el.dataset.id));
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') openModal(el.dataset.id);
+  });
+});
+
+// Close modal
+document.getElementById('modal-close').addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+</script>
+</body>
+</html>
